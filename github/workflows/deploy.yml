@@ -1,0 +1,59 @@
+# ดึงหน้าแอป LINE MAN Fleet ล่าสุดจาก Google Apps Script มาเผยแพร่ที่ lineman.ezzytransporter.com อัตโนมัติ
+# แก้ index.html ที่ GAS แล้ว Deploy (แก้ไขเวอร์ชันเดิม) → ภายในราว 10–15 นาทีเว็บอัปเดตเอง
+# อยากอัปเดตทันที: แท็บ Actions › Deploy app from Apps Script › Run workflow
+name: Deploy app from Apps Script
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GAS_URL: https://script.google.com/macros/s/AKfycbxzlaIQVHXBHhr8S_KbHpZEyDpx23cZDjl8aE1EGncymi81icmQzQJIWJgaS_f1G63VYA/exec?shell=1
+  SITE_URL: https://lineman.ezzytransporter.com/
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch app from Apps Script
+        id: fetch
+        run: |
+          mkdir -p site
+          curl -sSL --fail --retry 3 --retry-delay 5 "$GAS_URL" -o site/index.html
+          # กันหน้าเสีย: ต้องเป็นไฟล์แอปจริงเท่านั้น
+          grep -q "const APP_VER" site/index.html
+          [ "$(wc -c < site/index.html)" -gt 50000 ]
+          cp site/index.html site/404.html          # ลิงก์ให้ลูกค้าเซ็น /sign/... ใช้หน้าเดียวกัน
+          [ -f CNAME ] && cp CNAME site/CNAME
+          echo "version: $(grep -o "APP_VER = '[^']*'" site/index.html)"
+          # รอบตั้งเวลา: ถ้าเว็บเป็นเวอร์ชันนี้อยู่แล้ว ไม่ต้องเผยแพร่ซ้ำ
+          live=$(curl -sSL "$SITE_URL?v=$(date +%s)" | sha1sum | cut -d' ' -f1 || true)
+          new=$(sha1sum < site/index.html | cut -d' ' -f1)
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$live" = "$new" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "no change"; fi
+
+      - if: steps.fetch.outputs.skip != '1'
+        uses: actions/configure-pages@v5
+
+      - if: steps.fetch.outputs.skip != '1'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - if: steps.fetch.outputs.skip != '1'
+        uses: actions/deploy-pages@v4
