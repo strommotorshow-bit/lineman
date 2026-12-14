@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>LINE MAN Fleet</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#00a84f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LINE MAN Fleet">
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#f6f7f9;color:#1f2937}
+  #boot{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+  .sp{width:42px;height:42px;border:4px solid #e3f6ec;border-top-color:#00a84f;border-radius:50%;animation:s 1s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+  button{border:0;border-radius:10px;padding:12px 18px;background:#00a84f;color:#fff;font:inherit;font-weight:600}
+</style>
+</head>
+<body>
+<!--
+  ไฟล์นี้เป็น "ตัวเปิดแอป" สำหรับ lineman.ezzytransporter.com เท่านั้น
+  หน้าแอปจริงอยู่ที่ไฟล์ index.html ใน Google Apps Script — ไฟล์นี้ดึงมาแสดงเอง ไม่ต้องอัปเดตที่ GitHub อีก
+  - เปิดครั้งแรก: ดึงจาก GAS
+  - ครั้งถัดไป: เปิดฉบับที่จำไว้ทันที แล้วเช็กฉบับใหม่เบื้องหลัง ถ้ามีจะขึ้นแถบให้แตะโหลดใหม่
+  ถ้าเปลี่ยน URL การทำให้ใช้งานได้ของ GAS ต้องแก้ค่า U ด้านล่าง (และ API_URL ใน index.html ที่ GAS)
+-->
+<div id="boot"><div class="sp"></div><div>กำลังเปิด LINE MAN Fleet…</div></div>
+<script>
+(function () {
+  var U = 'https://script.google.com/macros/s/AKfycbxzlaIQVHXBHhr8S_KbHpZEyDpx23cZDjl8aE1EGncymi81icmQzQJIWJgaS_f1G63VYA/exec?shell=1';
+  var K = 'lm_shell_html', cached = null;
+  try { cached = localStorage.getItem(K); } catch (e) { }
+  function put(h) { document.open(); document.write(h); document.close(); }
+  function ok(h) { return typeof h === 'string' && h.length > 1000 && /<html[\s>]/i.test(h) && h.indexOf('LINE MAN Fleet') >= 0; }
+  function failed() {
+    var b = document.getElementById('boot');
+    if (b) b.innerHTML = '<div>เปิดแอปไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</div><button onclick="location.reload()">ลองใหม่</button>';
+  }
+  var fresh = fetch(U + '&t=' + Date.now(), { credentials: 'omit', cache: 'no-store', redirect: 'follow' })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (h) { if (!ok(h)) throw new Error('bad'); return h; });
+  if (ok(cached)) {
+    put(cached);   // เปิดทันทีจากฉบับที่จำไว้
+    fresh.then(function (h) {
+      if (h === cached) return;
+      try { localStorage.setItem(K, h); } catch (e) { }
+      // มีฉบับใหม่ → แถบแจ้งให้แตะโหลดใหม่ (ไม่รีโหลดเองกันงานที่กรอกค้างหาย)
+      var d = document.createElement('div');
+      d.textContent = 'มีแอปเวอร์ชันใหม่ — แตะเพื่อโหลดใหม่';
+      d.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99999;background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font:15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px #0004';
+      d.onclick = function () { location.reload(); };
+      (document.body || document.documentElement).appendChild(d);
+    }).catch(function () { });
+  } else {
+    fresh.then(function (h) { try { localStorage.setItem(K, h); } catch (e) { } put(h); }).catch(failed);
+  }
+})();
+</script>
+</body>
+</html>
